@@ -296,7 +296,7 @@ binds {
 
     Shift+Space hotkey-overlay-title="Play/Pause active Media" { spawn-sh "$HOME/scripts/niri-global-media.sh"; }
 
-    Mod+P hotkey-overlay-title="Toggle Media Panel" { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "media" "toggle"; }
+    Mod+P hotkey-overlay-title="Toggle Media Panel" { spawn "noctalia" "msg" "panel-toggle" "control-center" "media"; }
 
     Alt+Ctrl+1 hotkey-overlay-title="Open or Focus Nautilus" { 
         spawn "/home/jd/.local/bin/focus-or-spawn" "org.gnome.Nautilus" "nautilus";
