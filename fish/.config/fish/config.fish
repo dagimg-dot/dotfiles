@@ -50,6 +50,11 @@ fish_add_path "$PNPM_HOME"
 fish_add_path /home/jd/.opencode/bin
 fish_add_path "/home/jd/.local/share/fnm/node-versions/v25.9.0/installation/bin"
 
+# zvm: per-shell Zig that follows the nearest build.zig.zon on cd
+if status is-interactive
+    zvm env --shell fish --use-on-cd | source
+end
+
 # ===== Aliases =====
 alias zshconfig="nvim ~/.zshrc"
 alias fishconfig="nvim ~/.config/fish/config.fish"
