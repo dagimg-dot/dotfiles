@@ -43,6 +43,18 @@ function g --wraps='git' --description="run either `git <argv>` or `git status`"
     end
 end
 
+function gcb -d "checkout branch tracking origin/<name>, fetching if needed"
+    if test (count $argv) -ne 1
+        echo "Usage: gcb <branch>"
+        return 1
+    end
+    set branch $argv[1]
+    if not git rev-parse --verify --quiet "refs/remotes/origin/$branch" >/dev/null
+        git fetch origin
+    end
+    git checkout -b $branch origin/$branch
+end
+
 function pas -d "show password for saved wifi"
     # Select a WiFi connection using fzf
     set selected_wifi (nmcli connection show | grep wifi | fzf --prompt="Select WiFi: ")
@@ -148,3 +160,59 @@ function cop --description "Run a command, pick an item with fzf, and copy it to
         echo "No selection made."
     end
 end
+
+function zipgit -d "Zip only git-tracked files in a directory"
+    set -l target_dir .
+    set -l out ""
+
+    # Parse arguments
+    if test (count $argv) -ge 1
+        if test -d "$argv[1]"
+            set target_dir "$argv[1]"
+            if test (count $argv) -ge 2
+                set out "$argv[2]"
+            end
+        else
+            set out "$argv[1]"
+        end
+    end
+
+    set -l resolved_dir (path resolve "$target_dir")
+    if not git -C "$resolved_dir" rev-parse --is-inside-work-tree >/dev/null 2>&1
+        echo "Error: '$resolved_dir' is not inside a git repository." >&2
+        return 1
+    end
+
+    set -l git_root (git -C "$resolved_dir" rev-parse --show-toplevel)
+    set -l base (path basename "$resolved_dir")
+    set -l parent (path dirname "$resolved_dir")
+
+    # Default output path is <parent>/<base>.zip
+    if test -z "$out"
+        set out "$parent/$base.zip"
+    else
+        set out (path resolve "$out")
+    end
+
+    # If targeting a subdirectory within a repo, archive only that subpath
+    if test "$resolved_dir" != "$git_root"
+        set -l rel_path (string replace "$git_root/" "" "$resolved_dir")
+        git -C "$git_root" archive --format=zip --prefix="$base/" -o "$out" HEAD "$rel_path"
+    else
+        git -C "$git_root" archive --format=zip --prefix="$base/" -o "$out" HEAD
+    end
+    or begin
+        echo "Error: Failed to create zip archive." >&2
+        return 1
+    end
+
+    echo "Archive created: $out"
+    if type -q wl-copy
+        echo -n "$out" | wl-copy
+        echo "Address copied to clipboard!"
+    end
+end
+
+alias gz=zipgit
+alias git-zip=zipgit
+
