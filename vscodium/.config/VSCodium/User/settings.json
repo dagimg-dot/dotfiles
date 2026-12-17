@@ -97,7 +97,6 @@
   "workbench.iconTheme": "eq-material-theme-icons-ocean",
   "docker.extension.enableComposeLanguageServer": false,
   "workbench.sideBar.location": "right",
-  "workbench.activityBar.location": "top",
   "workbench.secondarySideBar.defaultVisibility": "hidden",
   "window.customTitleBarVisibility": "windowed",
   "advancedNewFile.exclude": {
@@ -147,5 +146,7 @@
   "redhat.telemetry.enabled": false,
   "intellij.region": "africa",
   "intellij.dataSharing": "none",
+  "workbench.activityBar.location": "top",
+  "go.toolsManagement.autoUpdate": true,
   "window.menuBarVisibility": "compact"
 }
