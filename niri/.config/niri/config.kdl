@@ -53,6 +53,8 @@ output "HDMI-A-1" {
 // https://yalter.github.io/niri/Configuration:-Outputs
 // Remember to uncomment the node by removing "/-"!
 layout {
+    // Black instead of niri's grey until the wallpaper has loaded at login.
+    background-color "#000000"
     gaps 4
     center-focused-column "never"
 
@@ -98,6 +100,8 @@ spawn-at-startup "/home/jd/go/bin/niri-float-sticky" "-title" "Picture in pictur
 spawn-sh-at-startup "$HOME/scripts/niri-global-media-watcher.sh"
 spawn-at-startup "systemctl" "--user" "import-environment" "NIRI_SOCKET" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP"
 spawn-sh-at-startup "$HOME/scripts/niri-keyring-env.sh"
+spawn-at-startup "fcitx5" "-d" "--replace"
+spawn-sh-at-startup "$HOME/scripts/niri-xcursor-resources.sh"
 
 hotkey-overlay {
     skip-at-startup
@@ -196,6 +200,13 @@ window-rule {
 }
 
 window-rule {
+    match app-id="vicinae" title="^Vicinae Notes"
+    default-column-width {
+        proportion 0.3
+    }
+}
+
+window-rule {
     match title="Google Keep"
     default-column-width {
         proportion 0.3
@@ -214,6 +225,7 @@ window-rule {
 
 window-rule {
     match app-id="com.mitchellh.ghostty"
+    match app-id="^foot$"
     draw-border-with-background false
     opacity 0.9
 
@@ -272,11 +284,19 @@ window-rule {
   default-floating-position x=20 y=20 relative-to="bottom-right"
 }
 
+// ABDM dialogs map with a placeholder title (" ") and are renamed a moment
+// later, so an open-time title match is a race. Float everything in the app
+// and tile only the main window, whose title IS correct at map time.
 window-rule {
-  match title="Add Download"
-  match app-id="com-abdownloadmanager-desktop-AppKt"
+  match app-id="^com-abdownloadmanager-desktop-AppKt$"
 
   open-floating true
+}
+
+window-rule {
+  match app-id="^com-abdownloadmanager-desktop-AppKt$" title="^AB Download Manager$"
+
+  open-floating false
 }
 
 window-rule {
@@ -288,6 +308,7 @@ binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
 
     Alt+Space hotkey-overlay-title="Run Application Launcher: vicinae" { spawn "vicinae" "toggle"; }
+    Mod+Space hotkey-overlay-title="Toggle Amharic / English (fcitx5)" { spawn "fcitx5-remote" "-t"; }
     Alt+Apostrophe hotkey-overlay-title="Vicinae Clipboard History" repeat=false { spawn "vicinae" "vicinae://launch/clipboard/history"; }
     Mod+SemiColon hotkey-overlay-title="Vicinae Emoji Search" repeat=false { spawn "vicinae" "vicinae://launch/core/search-emojis"; }
     Mod+Apostrophe hotkey-overlay-title="Vicinae Window Switcher" repeat=false { spawn "vicinae" "vicinae://launch/wm/switch-windows"; }
@@ -314,8 +335,12 @@ binds {
         spawn "/home/jd/.local/bin/focus-or-spawn" "codium";
     }
 
-    Mod+Alt+0 hotkey-overlay-title="Open or Focus Ghostty" { 
-        spawn "/home/jd/.local/bin/focus-or-spawn" "com.mitchellh.ghostty" "ghostty";
+    Mod+Alt+0 hotkey-overlay-title="Open or Focus Foot" { 
+        spawn "/home/jd/.local/bin/focus-or-spawn" "foot" "foot";
+    }
+
+    Mod+Alt+Minus hotkey-overlay-title="Open or Focus Claude" repeat=false { 
+        spawn "/home/jd/.local/bin/focus-or-spawn" "com.anthropic.Claude" "claude-desktop";
     }
 
     Mod+Alt+8 hotkey-overlay-title="Open or Focus Youtube Brave" { 
@@ -335,13 +360,13 @@ binds {
 
     Mod+Alt+9 hotkey-overlay-title="Open or Focus Telegram" { spawn "/home/jd/.local/bin/focus-or-spawn" "--dbus" "org.telegram.desktop" "org.telegram.desktop"; }
 
-    Mod+Return hotkey-overlay-title="Open Terminal: Ghostty" { spawn "ghostty"; }
+    Mod+Return hotkey-overlay-title="Open Terminal: Foot" { spawn "foot"; }
 
 
     Mod+Shift+J { spawn "nirius" "toggle-follow-mode"; }
 
-    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-"; }
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.03+ -l 1.0"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.07-"; }
     XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
     XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
 
@@ -489,7 +514,21 @@ binds {
 
 cursor {
     xcursor-theme "Bibata-Modern-Classic"
-    xcursor-size 20
+    // 16 logical * 1.5 output scale = 24 physical px, matching XCURSOR_SIZE=24
+    // used by Wayland clients (see ~/.config/environment.d/90-cursor.conf).
+    xcursor-size 16
+}
+
+// Same values for anything niri spawns, so XWayland clients (which read
+// XCURSOR_*, not niri's cursor block) don't fall back to Adwaita.
+environment {
+    // No XCURSOR_SIZE on purpose: it would override the Xcursor.size X
+    // resource and make XWayland cursors 1.5x too big. See
+    // ~/.config/environment.d/90-cursor.conf
+    XCURSOR_THEME "Bibata-Modern-Classic"
+    // fcitx5 (Amharic SERA), for XWayland apps. Native GTK/Qt6 apps use Wayland
+    // text-input-v3, so no GTK_IM_MODULE / QT_IM_MODULE. See ~/.config/environment.d/80-fcitx5.conf
+    XMODIFIERS "@im=fcitx"
 }
 
 debug {
